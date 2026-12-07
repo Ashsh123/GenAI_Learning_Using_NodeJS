@@ -9,7 +9,7 @@
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
     "dev": "nodemon 05_project_textToAudion_and_audioToText_Generation.js",
-    "start": "node 04_project_imagegeneration.js"
+    "start": "nodemon 02_attributes.js"
   },
   "dependencies": {
     "@google/genai": "^3.7.0",

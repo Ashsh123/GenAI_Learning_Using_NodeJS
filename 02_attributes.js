@@ -10,7 +10,7 @@ if (!process.env.GEMINI_API_KEY) {
 const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
 
 const Gemini_Model = 'gemini-3.5-flash-lite';
-const prompt = 'what is coding';
+const prompt = 'what is coding ?';
 
 const response = await ai.models.generateContent({
   model: Gemini_Model,
