@@ -116,7 +116,7 @@ const geminiApi = new GoogleGenAI({
 app.get('/', async (req, res)=>{
      try {
         const response = await geminiApi.interactions.create({
-            model: "gemini-3.1-flash-image",
+            model: "gemini-3.5-flash-lite",
             input: "Generate a realistic image of a football player standing in a football stadium, wearing a jersey, with a crowd in the background and dramatic stadium lighting.",
             response_format: {
                 type: "image",

@@ -1,27 +1,38 @@
 # GenAI Learning 🚀
 
-A hands-on Generative AI learning repository built with **JavaScript, Node.js, Express.js, and Google's Gemini API**.
+A hands-on Generative AI learning repository built with **JavaScript,
+Node.js, Express.js, and Google's Gemini API**.
 
-This repository contains beginner-friendly examples for connecting Node.js applications to Gemini, configuring model output, building a terminal chatbot, streaming responses, and creating a browser-based AI Audio Studio.
+This repository contains beginner-friendly examples for connecting
+Node.js applications to Gemini, configuring model output, building a
+terminal chatbot, streaming responses, generating images and audio,
+experimenting with video generation, creating embeddings, calculating
+vector similarity, and exploring ChromaDB.
 
-> This is a learning project. Model availability, API features, and pricing can change. Always check the official Gemini documentation before using a model.
+> This is a learning project. Model availability, API features, and
+> pricing can change. Always check the official Gemini and Google Cloud
+> documentation before using a model.
 
 ## 📚 Learning Objectives
 
-- Configure environment variables with `dotenv`.
-- Initialize the Gemini SDK with `@google/genai`.
-- Send prompts using `generateContent`.
-- Configure `temperature` and `maxOutputTokens`.
-- Read generated text, finish reasons, and usage metadata.
-- Maintain conversation history in a terminal chatbot.
-- Stream generated text through an Express server.
-- Build Text-to-Audio and Audio-to-Text features.
-- Save generated audio and transcripts locally.
-- Handle API errors and validate user input.
+-   Configure environment variables with `dotenv`.
+-   Initialize the Gemini SDK with `@google/genai`.
+-   Send prompts using `generateContent`.
+-   Configure `temperature` and `maxOutputTokens`.
+-   Read generated text, finish reasons, and usage metadata.
+-   Maintain conversation history in a terminal chatbot.
+-   Stream generated text through Express.
+-   Build Text-to-Audio and Audio-to-Text features.
+-   Experiment with image and video generation.
+-   Generate embeddings using `gemini-embedding-001`.
+-   Save and read embedding vectors from JSON files.
+-   Calculate dot-product similarity and retrieve semantically relevant
+    text.
+-   Experiment with storing vectors using ChromaDB.
 
 ## 🗂️ Project Structure
 
-```text
+``` text
 GenAI_Learning/
 ├── 01_basics.js
 ├── 02_attributes.js
@@ -30,50 +41,57 @@ GenAI_Learning/
 ├── 05_project_textToAudio_and_audiototext_generator.js
 ├── 06_basic_geminiAI.js
 ├── 07_geminiAI_createStream.js
-├── uploads/                 # Generated audio and transcript files
-├── .env                     # API key; never commit this file
+├── 10_geminiAI_imageGeneration.js
+├── 11_geminiAI_videoGeneration.js
+├── 12_geminiAI_embedding.js
+├── 13_geminiAI_readEmbedding.js
+├── 15_geminiAI_dotProductEmbeddingQuestion.js
+├── 16_geminiAI_dotProductEmbeddingQuestionPart2.js
+├── 17_geminiAI_chromaDB.js
+├── readData.json
+├── personData.json
+├── embedding.json
+├── personEmbeddingData.json
+├── uploads/
+├── chroma_db/
+├── .env
 ├── .gitignore
 ├── package.json
 └── README.md
 ```
 
-The Audio Studio creates the `uploads/` directory automatically.
+JSON embedding files and `chroma_db/` may be generated when the relevant
+examples run. The exact files in your local checkout may differ.
 
 ## 🧰 Prerequisites
 
-- [Node.js](https://nodejs.org/) (current LTS recommended)
-- npm
-- A Gemini API key from [Google AI Studio](https://aistudio.google.com/app/apikey)
-- A code editor such as Visual Studio Code
+-   [Node.js](https://nodejs.org/) and npm
+-   Gemini API key from [Google AI
+    Studio](https://aistudio.google.com/app/apikey)
+-   Visual Studio Code or another code editor
+-   Python and a virtual environment for the local ChromaDB experiment
+-   A Google Cloud project with Vertex AI access for video generation
 
 ## ⚙️ Installation & Setup
 
 ### 1. Clone the repository
 
-```bash
-git clone https://github.com/YOUR_GITHUB_USERNAME/GenAI_Learning.git
-cd GenAI_Learning
+``` bash
+git clone https://github.com/Ashsh123/GenAI_Learning_Using_NodeJS.git
+cd GenAI_Learning_Using_NodeJS
 ```
 
-Replace `YOUR_GITHUB_USERNAME` with your GitHub username.
+### 2. Install dependencies
 
-### 2. Initialize the project if `package.json` does not exist
-
-```bash
-npm init -y
+``` bash
+npm install @google/genai dotenv express multer chromadb
 ```
 
-### 3. Install dependencies
+### 3. Enable ES modules
 
-```bash
-npm install @google/genai dotenv express multer
-```
+Ensure `package.json` contains `"type": "module"`. Optional scripts:
 
-### 4. Enable ES modules
-
-Add `"type": "module"` to the top-level of `package.json`. You can also add these scripts:
-
-```json
+``` json
 {
   "type": "module",
   "scripts": {
@@ -83,128 +101,356 @@ Add `"type": "module"` to the top-level of `package.json`. You can also add thes
     "image": "node 04_project_imagegeneration.js",
     "audio-studio": "node 05_project_textToAudio_and_audiototext_generator.js",
     "gemini": "node 06_basic_geminiAI.js",
-    "stream": "node 07_geminiAI_createStream.js"
+    "stream": "node 07_geminiAI_createStream.js",
+    "video": "node 11_geminiAI_videoGeneration.js",
+    "embedding": "node 12_geminiAI_embedding.js",
+    "chroma": "node 17_geminiAI_chromaDB.js"
   }
 }
 ```
 
-Merge these fields into your existing `package.json`; do not overwrite dependency versions generated by npm.
+Merge these fields into your existing `package.json`; do not overwrite
+dependency versions generated by npm.
 
-### 5. Create `.env`
+### 4. Configure `.env`
 
-Create `.env` in the project root:
+For Gemini Developer API examples:
 
-```env
+``` env
 GEMINI_API_KEY=your_gemini_api_key_here
 PORT=2002
 
-# Optional model overrides for the Audio Studio
-GEMINI_TEXT_MODEL=gemini-3.5-flash-lite
-GEMINI_TTS_MODEL=gemini-3.8-flash-tts
+# Optional Audio Studio model overrides
+GEMINI_TEXT_MODEL=your_supported_text_model
+GEMINI_TTS_MODEL=your_supported_tts_model
 ```
 
-Use your own API key. Never put a real key in source code, screenshots, public issues, or Git commits. If a key has been exposed, revoke it in Google AI Studio and create a replacement.
+For the Vertex AI video example, also configure:
+
+``` env
+GOOGLE_CLOUD_PROJECT=your_google_cloud_project_id
+GOOGLE_CLOUD_LOCATION=global
+PORT=3000
+```
+
+Never commit real API keys or cloud credentials. If a key has been
+exposed, revoke it and create a replacement.
+
+### 5. Vertex AI authentication
+
+The video-generation example initializes `GoogleGenAI` with
+`vertexai: true`. A Gemini API key alone does not authenticate Vertex AI
+requests.
+
+Install and configure Google Cloud CLI, then authenticate Application
+Default Credentials:
+
+``` bash
+gcloud auth login
+gcloud auth application-default login
+gcloud config set project YOUR_PROJECT_ID
+```
+
+Enable the Vertex AI API and confirm the required IAM permissions and
+billing configuration.
 
 ### 6. Create `.gitignore`
 
-```gitignore
+``` gitignore
 node_modules/
 .env
 uploads/*
 !uploads/.gitkeep
 *.log
 .DS_Store
+.venv/
+chroma_db/
 ```
 
-Optionally create an empty `uploads/.gitkeep` file so Git retains the directory.
+Do not commit generated embeddings if their source data is private or
+sensitive.
 
 ## 🧪 Learning Modules
 
-### 1. `01_basics.js` — First Gemini Request
+### 1. `01_basics.js` --- First Gemini Request
 
-Learn to load environment variables, initialize the Gemini client, send a prompt, use a system instruction, and inspect the response and usage metadata.
+Load environment variables, initialize the Gemini client, send a prompt,
+use a system instruction, and inspect response and usage metadata.
 
-```bash
+``` bash
 node 01_basics.js
 ```
 
-### 2. `02_attributes.js` — Generation Configuration
+### 2. `02_attributes.js` --- Generation Configuration
 
-Learn to configure `temperature` and `maxOutputTokens`, and inspect the candidate finish reason and usage metadata.
+Configure `temperature` and `maxOutputTokens`, and inspect candidate
+finish reason and usage metadata.
 
-```bash
+``` bash
 node 02_attributes.js
 ```
 
-### 3. `03_project_terminal_chatbot.js` — Terminal Chatbot
+### 3. `03_project_terminal_chatbot.js` --- Terminal Chatbot
 
-Learn to accept terminal input, preserve conversation history, send previous messages as context, and exit by entering `exit`.
+Accept terminal input, preserve conversation history, send previous
+messages as context, and exit by entering `exit`.
 
-```bash
+``` bash
 node 03_project_terminal_chatbot.js
 ```
 
-### 4. `04_project_imagegeneration.js` — Image Generation Experiment
+### 4. `04_project_imagegeneration.js` --- Image Generation Experiment
 
-This example demonstrates the intended workflow: request image output, locate image data in the response, decode Base64, and save the image locally.
+Explore requesting image output, locating image data in the response,
+decoding Base64, and saving an image locally.
 
-```bash
+``` bash
 node 04_project_imagegeneration.js
 ```
 
-**Model compatibility warning:** The current file uses `gemini-3.5-flash-lite`, which is used elsewhere in this repository for text generation. Do not assume it supports image generation just because the request sets `responseModalities: ['IMAGE']`. Select a Gemini image-generation model that is currently supported for your account and API version. Image models may require billing. Check [Gemini models](https://ai.google.dev/gemini-api/docs/models) and [Gemini pricing](https://ai.google.dev/gemini-api/docs/pricing).
+**Model compatibility:** Do not assume a text model supports image
+generation. Select an image-generation model and API method currently
+supported for your account. Check [Gemini
+models](https://ai.google.dev/gemini-api/docs/models) and [Gemini
+pricing](https://ai.google.dev/gemini-api/docs/pricing).
 
-### 5. `05_project_textToAudio_and_audiototext_generator.js` — AI Audio Studio
+### 5. `05_project_textToAudio_and_audiototext_generator.js` --- AI Audio Studio
 
 A browser-based Express application with two features.
 
-**Text to Audio**
-- Enter text in the web interface.
-- Select a voice and speaking style.
-- Send a request to `/api/text-to-audio`.
-- Receive generated audio, play it in the browser, or download it as a WAV file.
+**Text to Audio** - Enter text in the web interface. - Select a voice
+and speaking style. - Send a request to `/api/text-to-audio`. - Play or
+download the generated audio.
 
-**Audio to Text**
-- Upload an audio file.
-- Send it to `/api/audio-to-text`.
-- Ask Gemini to transcribe the spoken content.
-- Display and download the transcript as a TXT file.
+**Audio to Text** - Upload an audio file. - Send it to
+`/api/audio-to-text`. - Ask Gemini to transcribe the spoken content. -
+Display and download the transcript as a TXT file.
 
-Run the server:
+Run:
 
-```bash
+``` bash
 node 05_project_textToAudio_and_audiototext_generator.js
 ```
 
-Open [http://localhost:2002](http://localhost:2002).
+Open <http://localhost:2002>.
 
-The server creates `uploads/` automatically and serves generated files from `/uploads`. The current Multer configuration has a 20 MB upload limit and checks that the MIME type begins with `audio/`. Actual format support depends on the model and API.
+The server creates `uploads/` automatically and serves generated files
+from `/uploads`. The current Multer configuration has a 20 MB upload
+limit and checks that the MIME type begins with `audio/`. Actual format
+support depends on the model and API.
 
-**Model/API note:** The current implementation uses configurable model names and the `v1beta` API version. Confirm that the configured text and TTS models, Interactions API fields, voice options, and audio response format are supported by your current Gemini API account and SDK version. Model names and API features can change.
+Confirm that configured text/TTS models, API fields, voice options, and
+audio response formats are supported by your current Gemini API account
+and SDK version.
 
-### 6. `06_basic_geminiAI.js` — Basic SDK Example
+### 6. `06_basic_geminiAI.js` --- Basic SDK Example
 
-A short example that initializes the Gemini client and sends a prompt using `generateContent`.
+Initialize the Gemini client and send a prompt using `generateContent`.
 
-```bash
+``` bash
 node 06_basic_geminiAI.js
 ```
 
-Ensure `GEMINI_API_KEY` is present in `.env`.
+### 7. `07_geminiAI_createStream.js` --- Streaming with Express
 
-### 7. `07_geminiAI_createStream.js` — Streaming with Express
+Create an Express app, request a streaming response, read chunks with
+`for await...of`, and write text chunks to the HTTP response.
 
-Learn to create an Express app, request a streaming response, read chunks with `for await...of`, and write text chunks to the HTTP response.
-
-```bash
+``` bash
 node 07_geminiAI_createStream.js
 ```
 
-Open [http://localhost:3000](http://localhost:3000).
+Open <http://localhost:3000>.
+
+### 8. `10_geminiAI_imageGeneration.js` --- Image Generation Experiment
+
+A further experiment with Gemini image generation and generated image
+output.
+
+``` bash
+node 10_geminiAI_imageGeneration.js
+```
+
+Check the model and API method supported by your account before running
+it. Image-generation access and pricing may differ from text generation.
+
+### 9. `11_geminiAI_videoGeneration.js` --- Video Generation with Vertex AI
+
+This module creates an Express web form for entering a video prompt and
+submits it to `/generate`.
+
+The example: - Initializes `GoogleGenAI` with `vertexai: true`. - Reads
+the Google Cloud project ID and location from environment variables. -
+Calls `models.generateVideos()` with `veo-3.1-fast-generate-001`. -
+Requests one video with a 16:9 aspect ratio. - Polls the long-running
+operation every 10 seconds. - Downloads the generated video as an MP4
+file, such as `video1.mp4`.
+
+Run:
+
+``` bash
+node 11_geminiAI_videoGeneration.js
+```
+
+Open <http://localhost:3000>, enter a prompt, and submit. Generation
+progress and the saved file path are logged in the server terminal.
+
+**Important:** This example uses Vertex AI, not just a Gemini Developer
+API key. It requires valid Google Cloud Application Default Credentials,
+a configured project, Vertex AI API access, appropriate permissions, and
+any required billing. Check the current [Vertex AI
+documentation](https://cloud.google.com/vertex-ai/generative-ai/docs).
+
+### 10. `12_geminiAI_embedding.js` --- Generate Embeddings
+
+Send an array of text values, for example
+`["dog", "cow", "cat", "apple"]`, to `gemini-embedding-001`.
+
+The example reads `response.embeddings`, extracts each vector's
+`.values`, associates each vector with its original input, and saves the
+result in `embedding.json`.
+
+``` bash
+node 12_geminiAI_embedding.js
+```
+
+The default vector output observed in this project was 3072 dimensions.
+
+### 11. `13_geminiAI_readEmbedding.js` --- Reusable Embedding Function
+
+This module exports a reusable function:
+
+``` js
+export async function generateEmbedding(dataInArray) {
+  const response = await geminiAI.models.embedContent({
+    model: "gemini-embedding-001",
+    contents: dataInArray,
+  });
+
+  return response.embeddings;
+}
+```
+
+It also demonstrates reading text from `readData.json`, generating
+embeddings, mapping each input to its vector, and saving the result in
+`embedding.json`.
+
+The `readFile()` call is commented out by default. Uncomment it when you
+want to regenerate the file.
+
+### 12. Dot Product Fundamentals
+
+The dot product experiment uses two small vectors:
+
+``` js
+const lion = [-0.2, 0.7];
+const monkey = [0.6, 0.7];
+
+const dotProduct = monkey
+  .map((value, index) => value * lion[index])
+  .reduce((a, b) => a + b, 0);
+
+console.log(dotProduct);
+```
+
+The dot product is:
+
+\[ A `\cdot `{=tex}B = `\sum`{=tex}\_{i=1}\^{n} A_i B_i \]
+
+This operation is used in the vector similarity experiments below.
+
+### 13. `15_geminiAI_dotProductEmbeddingQuestion.js` --- Embedding Similarity Search
+
+This example: - Reads stored vectors from `embedding.json`. - Generates
+an embedding for a query such as `"flower"`. - Calculates the dot
+product between the query vector and each stored vector. - Sorts results
+by similarity score.
+
+``` bash
+node 15_geminiAI_dotProductEmbeddingQuestion.js
+```
+
+A raw dot product is most directly comparable when vector normalization
+and embedding configuration are consistent. For normalized vectors, dot
+product corresponds to cosine similarity.
+
+### 14. `16_geminiAI_dotProductEmbeddingQuestionPart2.js` --- Semantic Retrieval from Person Data
+
+This module demonstrates semantic retrieval over text records in
+`personData.json`.
+
+Workflow: 1. Read person records from `personData.json`. 2. Generate
+embeddings using `gemini-embedding-001`. 3. Save records and vectors in
+`personEmbeddingData.json`. 4. Generate an embedding for a
+natural-language question, such as `"where is sumit live in"`. 5.
+Calculate dot-product scores against stored vectors. 6. Sort results and
+print the highest-scoring record.
+
+``` bash
+node 16_geminiAI_dotProductEmbeddingQuestionPart2.js
+```
+
+The example regenerates person embeddings when `readFile()` is called.
+For larger datasets, generate and persist document embeddings once, then
+embed only each new query.
+
+### 15. `17_geminiAI_chromaDB.js` --- ChromaDB Vector Database Experiment
+
+This module explores connecting the Node.js ChromaDB client to a local
+ChromaDB server and storing Gemini-generated embeddings.
+
+Intended workflow: - Start a local ChromaDB server. - Connect using the
+`chromadb` npm package. - Create or retrieve a collection. - Generate
+embeddings using `generateEmbedding()`. - Insert text, IDs, and vectors
+into the collection. - Check the collection record count.
+
+Install the Node.js client:
+
+``` bash
+npm install chromadb
+```
+
+The local Python server was set up in a project virtual environment.
+Example Windows PowerShell commands:
+
+``` powershell
+py -m venv .venv
+.\.venv\Scripts\python.exe -m pip install chromadb
+& .\.venv\Scripts\chroma.exe run --path .\chroma_db
+```
+
+Keep the ChromaDB server terminal running. In a second terminal:
+
+``` bash
+node 17_geminiAI_chromaDB.js
+```
+
+The server is expected at `http://localhost:8000`. Check its health from
+PowerShell:
+
+``` powershell
+Invoke-RestMethod http://localhost:8000/api/v2/heartbeat
+```
+
+**Current experiment status:** The Node.js client reached the server and
+created a collection, but insert operations (`add`/`upsert`) returned
+`ChromaConnectionError`. A direct HTTP insert test also returned
+`ECONNRESET`. The issue was still under investigation when this README
+was updated. Collection creation or a successful heartbeat does not
+prove vector insertion is working.
+
+A version discrepancy was also observed: the Python `chromadb` package
+reported `1.5.9`, while `chroma.exe --version` reported `1.4.4`.
+Reinstalling the Python package completed, but the CLI continued to
+report the older version. This is an unresolved environment issue, not a
+confirmed root cause.
+
+Do not delete `chroma_db/` during troubleshooting unless you
+intentionally want to remove its local database data.
 
 ## ▶️ Quick Run Commands
 
-```bash
+``` bash
 node 01_basics.js
 node 02_attributes.js
 node 03_project_terminal_chatbot.js
@@ -212,73 +458,115 @@ node 04_project_imagegeneration.js
 node 05_project_textToAudio_and_audiototext_generator.js
 node 06_basic_geminiAI.js
 node 07_geminiAI_createStream.js
+node 10_geminiAI_imageGeneration.js
+node 11_geminiAI_videoGeneration.js
+node 12_geminiAI_embedding.js
+node 15_geminiAI_dotProductEmbeddingQuestion.js
+node 16_geminiAI_dotProductEmbeddingQuestionPart2.js
+node 17_geminiAI_chromaDB.js
 ```
 
-If you added the npm scripts above, you can also run `npm run basics`, `npm run chatbot`, and the other script names.
+Some examples start servers and continue running until stopped. Use a
+separate terminal for server health checks or client requests.
 
 ## 🔐 Security Best Practices
 
-- Keep the API key in `.env`; never hard-code it.
-- Keep `.env` in `.gitignore`.
-- Do not commit `node_modules/`.
-- Do not commit generated audio, transcripts, or private uploads.
-- Revoke and replace any API key that is accidentally exposed.
-- Do not expose API keys in browser-side JavaScript.
-- For production, add authentication, rate limiting, robust validation, upload restrictions, and file cleanup.
+-   Keep API keys and cloud configuration in `.env`; never hard-code
+    secrets.
+-   Keep `.env` in `.gitignore`.
+-   Do not commit `node_modules/` or `.venv/`.
+-   Do not commit generated audio, transcripts, private uploads, or
+    sensitive embedding source data.
+-   Revoke and replace any API key that is accidentally exposed.
+-   Do not expose API keys in browser-side JavaScript.
+-   For production, add authentication, rate limiting, robust
+    validation, upload restrictions, and file cleanup.
+-   Protect local vector database files if they contain private
+    information.
 
 ## 🧯 Troubleshooting
 
 ### `GEMINI_API_KEY is missing`
 
-- Confirm `.env` is in the project root.
-- Check that the variable is named `GEMINI_API_KEY`.
-- Restart the Node process after changing `.env`.
+-   Confirm `.env` is in the project root.
+-   Check that the variable is named `GEMINI_API_KEY`.
+-   Restart the Node process after changing `.env`.
+
+### Vertex AI reports missing default credentials
+
+-   Confirm Google Cloud CLI is installed.
+-   Run `gcloud auth application-default login`.
+-   Confirm `GOOGLE_CLOUD_PROJECT` points to the intended project.
+-   Check Vertex AI API access, IAM permissions, and billing.
 
 ### `429 RESOURCE_EXHAUSTED` or quota errors
 
-- Check Gemini API usage and rate limits.
-- Confirm that the selected model has quota for your account.
-- Check whether billing is required.
-- Re-running immediately will not fix a zero or unavailable quota.
+-   Check Gemini API usage and rate limits.
+-   Confirm the selected model has quota for your account.
+-   Check whether billing is required.
+-   Re-running immediately will not fix a zero or unavailable quota.
 
-### Image generation returns no image data
+### Image or video generation fails
 
-- Confirm that the selected model supports image output.
-- Check current model documentation and account access.
-- Confirm the response contains an image part before saving it.
+-   Confirm that the selected model supports the requested operation.
+-   Check whether the example uses Gemini Developer API or Vertex AI;
+    authentication and project configuration differ.
+-   Check current model documentation, account access, quotas, and
+    billing.
+
+### ChromaDB `ChromaConnectionError` or `ECONNRESET`
+
+-   Confirm the ChromaDB server is running at `http://localhost:8000`.
+-   Check the heartbeat endpoint.
+-   Confirm the Node.js client uses the expected host and port.
+-   Review the ChromaDB server terminal for errors during `add()` or
+    `upsert()`.
+-   Check that the Python package and Chroma CLI versions are
+    consistent.
+-   Preserve `chroma_db/` while troubleshooting if you need its data.
 
 ### Port already in use
 
-Stop the process using port `2002` or `3000`, or choose another port. The Audio Studio reads `PORT` from `.env`; the streaming example currently uses port `3000` directly.
+Stop the process using the relevant port or choose another port. The
+Audio Studio reads `PORT` from `.env`; the streaming and video examples
+use port `3000` by default.
 
 ## 📖 Official Resources
 
-- [Gemini API Documentation](https://ai.google.dev/gemini-api/docs)
-- [Gemini API Quickstart](https://ai.google.dev/gemini-api/docs/quickstart)
-- [Gemini API Models](https://ai.google.dev/gemini-api/docs/models)
-- [Gemini API Pricing](https://ai.google.dev/gemini-api/docs/pricing)
-- [Google AI Studio](https://aistudio.google.com/)
-- [Node.js Documentation](https://nodejs.org/docs/latest/api/)
-- [Express.js Documentation](https://expressjs.com/)
-- [Multer Documentation](https://github.com/expressjs/multer)
+-   [Gemini API Documentation](https://ai.google.dev/gemini-api/docs)
+-   [Gemini API
+    Quickstart](https://ai.google.dev/gemini-api/docs/quickstart)
+-   [Gemini API Models](https://ai.google.dev/gemini-api/docs/models)
+-   [Gemini API Pricing](https://ai.google.dev/gemini-api/docs/pricing)
+-   [Google AI Studio](https://aistudio.google.com/)
+-   [Vertex AI Generative AI
+    documentation](https://cloud.google.com/vertex-ai/generative-ai/docs)
+-   [ChromaDB Documentation](https://docs.trychroma.com/)
+-   [Node.js Documentation](https://nodejs.org/docs/latest/api/)
+-   [Express.js Documentation](https://expressjs.com/)
+-   [Multer Documentation](https://github.com/expressjs/multer)
 
 ## 🎯 Suggested Next Learning Steps
 
-1. Create a reusable Gemini service module.
-2. Build a web-based chatbot with conversation history.
-3. Add Server-Sent Events (SSE) for browser streaming.
-4. Improve audio upload validation and error messages.
-5. Add authentication and rate limiting to API routes.
-6. Integrate a supported image-generation model or a local image-generation server.
-7. Add automated tests for API routes and validation.
-8. Document deployment after choosing a hosting provider.
+1.  Resolve and verify the ChromaDB local insertion issue.
+2.  Build semantic search using ChromaDB query operations.
+3.  Compare dot product and cosine similarity with normalized
+    embeddings.
+4.  Add metadata to vector records and filter search results.
+5.  Build a web-based chatbot with conversation history and streaming.
+6.  Improve audio and video generation error handling and output
+    management.
+7.  Add automated tests for API routes and validation.
+8.  Document deployment after choosing a hosting provider.
 
 ## 👨‍💻 Author
 
 **Ashish123**
 
-Learning and building practical Generative AI projects with JavaScript, Node.js, Express.js, and Gemini.
+Learning and building practical Generative AI projects with JavaScript,
+Node.js, Express.js, Gemini, embeddings, and vector databases.
 
 ## 📄 License
 
-No license has been specified yet. Add a license file if you want to define permissions for reuse, modification, and distribution.
+No license has been specified yet. Add a license file if you want to
+define permissions for reuse, modification, and distribution.
