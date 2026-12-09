@@ -13,12 +13,17 @@
   },
   "dependencies": {
     "@google/genai": "^3.7.0",
+    "@langchain/google-genai": "^2.3.9",
+    "@neon/config": "^1.14.18",
+    "@neon/env": "^2.1.21",
     "chromadb": "^3.5.0",
     "dotenv": "^18.0.10",
     "express": "^5.3.0",
+    "langchain": "^1.6.11",
     "multer": "^2.5.0",
     "nodemon": "^3.1.14",
     "openai": "^7.68.0",
+    "pg": "^8.23.1",
     "tiktoken": "^1.0.22"
   }
 }

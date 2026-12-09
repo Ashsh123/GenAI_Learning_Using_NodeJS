@@ -432,23 +432,74 @@ PowerShell:
 Invoke-RestMethod http://localhost:8000/api/v2/heartbeat
 ```
 
-**Current experiment status:** The Node.js client reached the server and
-created a collection, but insert operations (`add`/`upsert`) returned
-`ChromaConnectionError`. A direct HTTP insert test also returned
-`ECONNRESET`. The issue was still under investigation when this README
-was updated. Collection creation or a successful heartbeat does not
-prove vector insertion is working.
+### PostgreSQL and pgvector
 
-A version discrepancy was also observed: the Python `chromadb` package
-reported `1.5.9`, while `chroma.exe --version` reported `1.4.4`.
-Reinstalling the Python package completed, but the CLI continued to
-report the older version. This is an unresolved environment issue, not a
-confirmed root cause.
+-   `00_commonAPIKeyFunction.js` --- shared Gemini client,
+    `generateEmbeddings()` helper, and PostgreSQL pool.
+-   `18_geminiAI_postgre_insertEmbedding.js` --- generate an embedding,
+    convert its values to pgvector format, and insert document/vector
+    data.
+-   `19_geminiAI_postgre_searchEmbedding.js` --- semantic search using
+    pgvector.
+-   `21_gemini_postgres_CR.js` --- PostgreSQL CRUD learning and semantic
+    retrieval using `user_data`.
 
-Do not delete `chroma_db/` during troubleshooting unless you
-intentionally want to remove its local database data.
+Example cosine-distance search:
 
-## ▶️ Quick Run Commands
+``` sql
+SELECT id,
+       document,
+       embedding <=> $1::vector AS distance
+FROM user_data
+ORDER BY embedding <=> $1::vector
+LIMIT 3;
+```
+
+The `<=>` operator returns cosine distance; lower distance means more
+similar vectors. A cosine-similarity-style score can be calculated as
+`1 - distance`.
+
+### LangChain with Gemini
+
+-   `22_geminiAI_langChain.js` --- initialize `ChatGoogleGenerativeAI`
+    and invoke Gemini.
+-   `23_geminiAI_langChain_stream.js` --- stream model response chunks.
+-   `24__geminiAI_langChain_chatPromptTemplate.js` --- create
+    system/human prompt templates, replace dynamic variables, and invoke
+    the model.
+
+Install the integration packages:
+
+``` bash
+npm install langchain @langchain/core @langchain/google-genai
+```
+
+Example:
+
+``` js
+import { ChatGoogleGenerativeAI } from "@langchain/google-genai";
+import { ChatPromptTemplate } from "@langchain/core/prompts";
+
+const model = new ChatGoogleGenerativeAI({
+  model: "your-supported-gemini-model",
+  apiKey: process.env.GEMINI_API_KEY,
+});
+
+const prompt = ChatPromptTemplate.fromMessages([
+  ["system", "Explain topics within 100 words."],
+  ["human", "Tell me about {topic} with examples."],
+]);
+
+const messages = await prompt.formatMessages({ topic: "JavaScript" });
+const response = await model.invoke(messages);
+console.log(response.content);
+```
+
+For streaming, use LangChain's `model.stream()` and consume the returned
+chunks with `for await...of`. Verify that the selected model ID is
+supported by your account and installed integration.
+
+## Quick Run Commands
 
 ``` bash
 node 01_basics.js
@@ -464,109 +515,107 @@ node 12_geminiAI_embedding.js
 node 15_geminiAI_dotProductEmbeddingQuestion.js
 node 16_geminiAI_dotProductEmbeddingQuestionPart2.js
 node 17_geminiAI_chromaDB.js
+node 18_geminiAI_postgre_insertEmbedding.js
+node 19_geminiAI_postgre_searchEmbedding.js
+node 20_nvidia_image_video_generation.js
+node 21_gemini_postgres_CR.js
+node 22_geminiAI_langChain.js
+node 23_geminiAI_langChain_stream.js
+node 24__geminiAI_langChain_chatPromptTemplate.js
 ```
 
-Some examples start servers and continue running until stopped. Use a
-separate terminal for server health checks or client requests.
+Some examples start servers and continue running until stopped. Use
+another terminal for health checks or client requests.
 
-## 🔐 Security Best Practices
+## Security Best Practices
 
--   Keep API keys and cloud configuration in `.env`; never hard-code
-    secrets.
+-   Keep API keys and database connection strings in `.env`; never
+    hard-code secrets.
 -   Keep `.env` in `.gitignore`.
--   Do not commit `node_modules/` or `.venv/`.
--   Do not commit generated audio, transcripts, private uploads, or
-    sensitive embedding source data.
+-   Do not commit `node_modules/`, `.venv/`, private uploads, or
+    sensitive generated embedding data.
 -   Revoke and replace any API key that is accidentally exposed.
--   Do not expose API keys in browser-side JavaScript.
--   For production, add authentication, rate limiting, robust
-    validation, upload restrictions, and file cleanup.
--   Protect local vector database files if they contain private
-    information.
+-   Never expose API keys in browser-side JavaScript.
+-   Use parameterized SQL queries.
+-   Add authentication, rate limiting, validation, upload restrictions,
+    and file cleanup before production use.
 
-## 🧯 Troubleshooting
+## Troubleshooting
 
-### `GEMINI_API_KEY is missing`
+### Gemini API key missing
 
--   Confirm `.env` is in the project root.
--   Check that the variable is named `GEMINI_API_KEY`.
--   Restart the Node process after changing `.env`.
+Check that `.env` is in the project root, the variable is named
+`GEMINI_API_KEY`, and the Node process was restarted after changes.
 
-### Vertex AI reports missing default credentials
+### PostgreSQL connection error
 
--   Confirm Google Cloud CLI is installed.
--   Run `gcloud auth application-default login`.
--   Confirm `GOOGLE_CLOUD_PROJECT` points to the intended project.
--   Check Vertex AI API access, IAM permissions, and billing.
+Verify `DATABASE_URL`, network access, provider SSL requirements, and
+that `pg` is installed.
 
-### `429 RESOURCE_EXHAUSTED` or quota errors
+### `type "vector" does not exist`
 
--   Check Gemini API usage and rate limits.
--   Confirm the selected model has quota for your account.
--   Check whether billing is required.
--   Re-running immediately will not fix a zero or unavailable quota.
+Run:
 
-### Image or video generation fails
+``` sql
+CREATE EXTENSION IF NOT EXISTS vector;
+```
 
--   Confirm that the selected model supports the requested operation.
--   Check whether the example uses Gemini Developer API or Vertex AI;
-    authentication and project configuration differ.
--   Check current model documentation, account access, quotas, and
-    billing.
+### Vector dimension mismatch
 
-### ChromaDB `ChromaConnectionError` or `ECONNRESET`
+Ensure the vector column dimension matches the embedding dimension being
+inserted. This project currently uses `VECTOR(3072)`.
 
--   Confirm the ChromaDB server is running at `http://localhost:8000`.
--   Check the heartbeat endpoint.
--   Confirm the Node.js client uses the expected host and port.
--   Review the ChromaDB server terminal for errors during `add()` or
-    `upsert()`.
--   Check that the Python package and Chroma CLI versions are
-    consistent.
--   Preserve `chroma_db/` while troubleshooting if you need its data.
+### ChromaDB connection errors
 
-### Port already in use
+Check the local server, client/server versions, and server logs. The
+insert issue in this project was not confirmed as resolved; PostgreSQL
+with pgvector is the current alternative.
 
-Stop the process using the relevant port or choose another port. The
-Audio Studio reads `PORT` from `.env`; the streaming and video examples
-use port `3000` by default.
+### LangChain model/API error
 
-## 📖 Official Resources
+Confirm `@langchain/google-genai` and `@langchain/core` are installed,
+the API key is loaded, and the model ID is supported by your account and
+integration.
+
+### Quota errors
+
+For `429 RESOURCE_EXHAUSTED`, check model quota, API usage, rate limits,
+and billing requirements.
+
+## Official Resources
 
 -   [Gemini API Documentation](https://ai.google.dev/gemini-api/docs)
--   [Gemini API
-    Quickstart](https://ai.google.dev/gemini-api/docs/quickstart)
 -   [Gemini API Models](https://ai.google.dev/gemini-api/docs/models)
 -   [Gemini API Pricing](https://ai.google.dev/gemini-api/docs/pricing)
 -   [Google AI Studio](https://aistudio.google.com/)
--   [Vertex AI Generative AI
-    documentation](https://cloud.google.com/vertex-ai/generative-ai/docs)
+-   [Vertex AI Generative
+    AI](https://cloud.google.com/vertex-ai/generative-ai/docs)
+-   [Neon Documentation](https://neon.com/docs)
+-   [pgvector](https://github.com/pgvector/pgvector)
+-   [LangChain JS Documentation](https://js.langchain.com/docs/)
 -   [ChromaDB Documentation](https://docs.trychroma.com/)
 -   [Node.js Documentation](https://nodejs.org/docs/latest/api/)
 -   [Express.js Documentation](https://expressjs.com/)
--   [Multer Documentation](https://github.com/expressjs/multer)
 
-## 🎯 Suggested Next Learning Steps
+## Suggested Next Learning Steps
 
-1.  Resolve and verify the ChromaDB local insertion issue.
-2.  Build semantic search using ChromaDB query operations.
-3.  Compare dot product and cosine similarity with normalized
-    embeddings.
-4.  Add metadata to vector records and filter search results.
-5.  Build a web-based chatbot with conversation history and streaming.
-6.  Improve audio and video generation error handling and output
-    management.
-7.  Add automated tests for API routes and validation.
-8.  Document deployment after choosing a hosting provider.
+1.  Continue PostgreSQL CRUD operations and pgvector semantic search.
+2.  Add metadata columns and filtered vector search.
+3.  Compare cosine distance, cosine similarity, and dot product.
+4.  Build a RAG workflow using PostgreSQL-retrieved context.
+5.  Connect LangChain prompt templates to PostgreSQL retrieval.
+6.  Build a chatbot with conversation history and streaming.
+7.  Add tests and stronger error handling.
 
-## 👨‍💻 Author
+## Author
 
 **Ashish123**
 
 Learning and building practical Generative AI projects with JavaScript,
-Node.js, Express.js, Gemini, embeddings, and vector databases.
+Node.js, Express.js, Gemini, LangChain, embeddings, and vector
+databases.
 
-## 📄 License
+## License
 
 No license has been specified yet. Add a license file if you want to
 define permissions for reuse, modification, and distribution.

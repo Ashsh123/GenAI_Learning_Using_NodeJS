@@ -6,3 +6,4 @@ uploads/*
 *.log
 igymsoftfile/
 chroma_db/
+.neon

@@ -64,3 +64,6 @@ similarity = similarity.map((item, index) => {
 
 similarity.sort((a, b) => b.value - a.value);
 console.log(similarity[0]);
+
+
+// postgresql://neondb_owner:npg_GD03cXUtElaK@ep-raspy-heart-awnnfaf0-pooler.c-12.us-east-1.aws.neon.tech/neondb?sslmode=require&channel_binding=require
