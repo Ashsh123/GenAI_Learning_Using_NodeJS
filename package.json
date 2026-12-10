@@ -13,6 +13,7 @@
   },
   "dependencies": {
     "@google/genai": "^3.7.0",
+    "@langchain/classic": "^1.0.65",
     "@langchain/google-genai": "^2.3.9",
     "@neon/config": "^1.14.18",
     "@neon/env": "^2.1.21",
